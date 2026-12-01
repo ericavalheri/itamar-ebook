@@ -17,6 +17,31 @@ export default async function PedidoPage({
   if (!order) notFound();
   const product = getCatalogProductBySlug(order.produto);
 
+  if (order.status === "aprovado") {
+    return (
+      <main className="reader-journey">
+        <header className="reader-journey-nav">
+          <Link href="/" className="font-display">Honestamente, <strong>Itamar.</strong></Link>
+          <Link href="/#biblioteca">Biblioteca</Link>
+        </header>
+        <section className="reader-journey-shell">
+          <div className="reader-journey-intro">
+            <span className="reader-journey-kicker">Compra confirmada</span>
+            <h1>Seu e-book está liberado.</h1>
+            <p>{product?.titulo || order.produto}</p>
+          </div>
+          <div className="reader-journey-card">
+            <span className="reader-journey-check" aria-hidden="true">✓</span>
+            <h2>Pagamento confirmado</h2>
+            <p>Confira o e-mail usado na compra para acessar o e-book. Se precisar, peça um novo código na área de leitura.</p>
+            <Link href="/acessar" className="btn btn-primary">Ir para a área de leitura</Link>
+            <Link href="/#biblioteca" className="reader-journey-back">Voltar para a biblioteca</Link>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <main className="container" style={{ padding: "48px 20px 80px" }}>
       <PixStatusWatcher orderId={order.id} status={order.status} />
@@ -47,21 +72,6 @@ export default async function PedidoPage({
             liberado automaticamente assim que o pagamento for confirmado — esta página
             atualiza sozinha.
           </p>
-        </div>
-      )}
-
-      {order.status === "aprovado" && (
-        <div className="card" style={{ padding: 24, marginBottom: 20 }}>
-          <h2 style={{ marginTop: 0, fontSize: "1.2rem", color: "var(--success)" }}>
-            Pagamento confirmado
-          </h2>
-          <p style={{ color: "var(--muted)" }}>
-            Seu acesso está liberado. Para ler, vá até a página de acesso e informe o e-mail
-            <strong> {order.email}</strong> — vamos te enviar um código por e-mail para entrar.
-          </p>
-          <Link href="/acessar" className="btn btn-primary">
-            Acessar minha revista digital
-          </Link>
         </div>
       )}
 

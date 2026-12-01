@@ -61,19 +61,23 @@ export default function AcessarForm() {
 
   if (step === "email") {
     return (
-      <form onSubmit={handleRequestCode} className="card" style={{ padding: 28, maxWidth: 400 }}>
+      <form onSubmit={handleRequestCode} className="reader-journey-form">
+        <p className="reader-step">Etapa 1 de 2</p>
+        <h2>Qual foi o e-mail da compra?</h2>
+        <p>Vamos enviar um código para você entrar.</p>
         <div className="field">
           <label htmlFor="email">E-mail usado na compra</label>
           <input
             id="email"
             type="email"
+            autoComplete="email"
+            placeholder="exemplo@email.com"
             required
-            autoFocus
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
         </div>
-        <div className="error-box">{error}</div>
+        {error && <p className="reader-journey-notice reader-journey-error" role="alert">{error}</p>}
         <button className="btn btn-primary" type="submit" disabled={loading} style={{ width: "100%" }}>
           {loading ? "Enviando..." : "Enviar código de acesso"}
         </button>
@@ -82,25 +86,30 @@ export default function AcessarForm() {
   }
 
   return (
-    <form onSubmit={handleVerifyCode} className="card" style={{ padding: 28, maxWidth: 400 }}>
-      <p style={{ fontSize: "0.88rem", color: "var(--muted)", marginTop: 0 }}>{info}</p>
+    <form onSubmit={handleVerifyCode} className="reader-journey-form">
+      <p className="reader-step">Etapa 2 de 2</p>
+      <h2>Confira sua caixa de entrada</h2>
+      <p role="status">{info}</p>
+      <p>O código vale por 10 minutos. Se não encontrar, confira o spam.</p>
       <div className="field">
         <label htmlFor="code">Código de 6 dígitos</label>
         <input
           id="code"
           inputMode="numeric"
-          pattern="[0-9]*"
+          pattern="[0-9]{6}"
+          autoComplete="one-time-code"
+          placeholder="000000"
+          className="reader-journey-pin"
           maxLength={6}
           required
           autoFocus
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-          style={{ letterSpacing: "4px", fontSize: "1.2rem", textAlign: "center" }}
         />
       </div>
-      <div className="error-box">{error}</div>
+      {error && <p className="reader-journey-notice reader-journey-error" role="alert">{error}</p>}
       <button className="btn btn-primary" type="submit" disabled={loading} style={{ width: "100%" }}>
-        {loading ? "Verificando..." : "Entrar"}
+        {loading ? "Verificando..." : "Entrar para ler"}
       </button>
       <button
         type="button"
