@@ -55,19 +55,3 @@ export async function reconcileOnePix(now = Date.now()) {
   catch { return; } // Retry on a later tick; leave the order untouched.
   return applyAsaasPix(order, payment);
 }
-
-type WorkerState = typeof globalThis & { __itamarPixReconciliation?: true };
-export function startPixReconciliation() {
-  const worker = globalThis as WorkerState;
-  if (worker.__itamarPixReconciliation || process.env.NEXT_PHASE === "phase-production-build") return;
-  worker.__itamarPixReconciliation = true;
-  let busy = false;
-  const timer = setInterval(async () => {
-    if (busy) return;
-    busy = true;
-    try { await reconcileOnePix(); }
-    catch { console.error("Falha interna na conferência automática de Pix."); }
-    finally { busy = false; }
-  }, GLOBAL_INTERVAL);
-  timer.unref();
-}

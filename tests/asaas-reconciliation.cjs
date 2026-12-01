@@ -212,3 +212,20 @@ test("automatic fallback leaves a checkout pending until the provider confirms r
     delete process.env.PIX_RECONCILE_SINCE;
   }
 });
+
+test("scheduled request rejects absent, incorrect and expired signatures, and is disabled by default", async () => {
+  const {POST} = require("../app/api/internal/pix-reconcile/route.ts");
+  const {createHmac}=require("node:crypto");
+  process.env.ADMIN_SESSION_SECRET="test-cron-only-long-synthetic-secret";
+  const make=(seconds, signature)=>new Request(mockOrigin,{method:"POST",headers:{"x-itamar-cron-time":String(seconds),"x-itamar-cron-signature":signature}});
+  const sign=seconds=>createHmac("sha256",process.env.ADMIN_SESSION_SECRET).update("itamar/pix-reconcile:v1:"+seconds).digest("hex");
+  const seconds=Math.floor(Date.now()/1000);
+  const hits=streams;
+  assert.equal((await POST(new Request(mockOrigin,{method:"POST"}))).status,401);
+  assert.equal((await POST(make(seconds,"0".repeat(64)))).status,401);
+  assert.equal((await POST(make(seconds-120,sign(seconds-120)))).status,401);
+  const good=await POST(make(seconds,sign(seconds)));
+  assert.equal(good.status,200);
+  assert.deepEqual(await good.json(),{ok:true,mode:"disabled"});
+  assert.equal(streams,hits);
+});
