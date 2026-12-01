@@ -162,3 +162,53 @@ test("manual orders are not queried and an Asaas-received expired order can be r
   assert.equal((await req(late.id)).status,200);
   assert.equal(getOrderById(late.id).status,"aprovado");
 });
+
+test("automatic fallback is opt-in, scoped to recent orders and deduplicated", async () => {
+  const { reconcileOnePix } = require("../lib/pix-reconcile-worker.ts");
+  const start = emailAttempts;
+  const hits = streams;
+  const item = fixture();
+  const now = Date.now() + 1000;
+  const since = new Date(now - 100).toISOString();
+  db.prepare("UPDATE orders SET created_at=? WHERE id=?").run(new Date(now - 25).toISOString(), item.id);
+  process.env.ASAAS_ENV = "sandbox";
+  process.env.PIX_RECONCILE_SINCE = since;
+  assert.equal(await reconcileOnePix(now), undefined);
+  assert.equal(streams, hits);
+  process.env.PIX_RECONCILE_ENABLED = "true";
+  try {
+    const result = await Promise.all([reconcileOnePix(now), reconcileOnePix(now)]);
+    assert.equal(result.filter(x => x === "approved").length, 1);
+    assert.equal(streams - hits, 1);
+    assert.equal(getOrderById(item.id).status, "aprovado");
+    assert.equal(emailAttempts - start, 1);
+    assert.equal((await webhook(item)).status, 200);
+    assert.equal(emailAttempts - start, 1);
+  } finally {
+    delete process.env.PIX_RECONCILE_ENABLED;
+    delete process.env.PIX_RECONCILE_SINCE;
+  }
+});
+
+test("automatic fallback leaves a checkout pending until the provider confirms receipt", async () => {
+  const { reconcileOnePix } = require("../lib/pix-reconcile-worker.ts");
+  const item = fixture("CONFIRMED");
+  const now = Date.now() + 180_000;
+  db.prepare("UPDATE orders SET created_at=? WHERE id=?").run(new Date(now - 25).toISOString(), item.id);
+  process.env.ASAAS_ENV = "sandbox";
+  process.env.PIX_RECONCILE_SINCE = new Date(now - 100).toISOString();
+  process.env.PIX_RECONCILE_ENABLED = "true";
+  const start = emailAttempts;
+  try {
+    assert.equal(await reconcileOnePix(now), "awaitingSettlement");
+    assert.equal(getOrderById(item.id).status, "aguardando_pagamento");
+    payments.set(item.pay, {...item.payload, status:"RECEIVED"});
+    assert.equal(await reconcileOnePix(now + 30_000), undefined);
+    assert.equal(await reconcileOnePix(now + 120_000), "approved");
+    assert.equal(getOrderById(item.id).status, "aprovado");
+    assert.equal(emailAttempts - start, 1);
+  } finally {
+    delete process.env.PIX_RECONCILE_ENABLED;
+    delete process.env.PIX_RECONCILE_SINCE;
+  }
+});
