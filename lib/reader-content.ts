@@ -8,8 +8,8 @@ const allowed = new Map([
   ["adicional-insalubridade.html","77447df82036612af92a6e69f96a02944e322bf678f3b1c22140473d9662fb16"],
 ]);
 const approved = new Map([
-  ["adicional-periculosidade.html", ["Honestamente_Itamar_Volume_01_Revisao_06-12.html", "7159655f25a729dda8708096492e10144f98e7ad017330eb6500568e0baa0933"]],
-  ["adicional-insalubridade.html", ["Honestamente_Itamar_Volume_02_Revisao_06-12.html", "9647d72f35e6400bd8e052393f165ca7c2ecee49add62ff480c0989b8c1fbbae"]],
+  ["adicional-periculosidade.html", ["Honestamente_Itamar_Volume_01_Revisao_08-12.html", "d505f294240a4df481126c4d04e95d42e3ece9c110874ccb042fddc383cfe5eb"]],
+  ["adicional-insalubridade.html", ["Honestamente_Itamar_Volume_02_Revisao_08-12.html", "a7a736971ba490bdfe5bf50440b55d3fae15ec6b1167ddd86990c7086c05c891"]],
 ] as const);
 // Outside the web root. Original manuscripts remain untouched for rollback.
 const editorialRoot = "/home/u563920743/domains/honestamenteitamar.com.br/itamar-editorial-20261206";
