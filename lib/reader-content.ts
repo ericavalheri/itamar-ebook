@@ -19,7 +19,8 @@ const disallowed = /(?:^|\/)(?:public_html|public|hbuilds|\.next|nodejs)(?:\/|$)
 export async function readPrivateManuscript(name: string): Promise<string | null> {
   const revision = approved.get(name as "adicional-periculosidade.html" | "adicional-insalubridade.html");
   const onProductionHost = process.platform === "linux" &&
-    process.cwd().startsWith("/home/u563920743/domains/honestamenteitamar.com.br/");
+    (process.env.ASAAS_ENV === "production" ||
+      process.cwd().startsWith("/home/u563920743/domains/honestamenteitamar.com.br/"));
   const fileName = onProductionHost && revision ? revision[0] : name;
   const expected = onProductionHost && revision ? revision[1] : allowed.get(name);
   const dir = onProductionHost ? editorialRoot : process.env.READER_CONTENT_DIR;
