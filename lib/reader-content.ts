@@ -42,8 +42,14 @@ export async function readPrivateManuscript(name: string): Promise<string | null
         if (!bytesRead) return null;
         size += bytesRead;
       }
-      if ((await handle.stat()).size !== size || createHash("sha256").update(bytes).digest("hex") !== expected) return null;
+      if ((await handle.stat()).size !== size) return null;
       const html = bytes.toString("utf8");
+      const rawHash = createHash("sha256").update(bytes).digest("hex");
+      // The provider's editor can store the exact approved revision with CRLF.
+      // Accept only the pinned checksum, allowing that line-ending conversion on approved revisions.
+      const matchesApproved = onProductionHost && Boolean(revision) &&
+        createHash("sha256").update(html.replace(/\r\n/g, "\n"), "utf8").digest("hex") === expected;
+      if (rawHash !== expected && !matchesApproved) return null;
       return /<\/body\s*>/i.test(html) ? html : null;
     } finally { await handle.close(); }
   } catch { return null; }
