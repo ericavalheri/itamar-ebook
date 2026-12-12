@@ -23,7 +23,9 @@ export async function readPrivateManuscript(name: string): Promise<string | null
       process.cwd().startsWith("/home/u563920743/domains/honestamenteitamar.com.br/"));
   const fileName = onProductionHost && revision ? revision[0] : name;
   const expected = onProductionHost && revision ? revision[1] : allowed.get(name);
-  const dir = onProductionHost ? editorialRoot : process.env.READER_CONTENT_DIR;
+  // The hosted Node runtime can read its configured private directory across deployments.
+  // Revised files have their own names and checksums; leave original files untouched.
+  const dir = process.env.READER_CONTENT_DIR || (onProductionHost ? editorialRoot : undefined);
   if (!expected || !dir || !path.isAbsolute(dir) || disallowed.test(dir)) return null;
   try {
     const root = await realpath(dir);
