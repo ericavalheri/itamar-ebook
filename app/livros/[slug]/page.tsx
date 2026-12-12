@@ -114,7 +114,7 @@ export default async function LivroPage({
             <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
               {canBuy ? (
                 <Link href="#comprar" className="btn btn-primary">
-                  Quero conferir meu adicional · {formatMoney(product.precoCentavos)}
+                  Comprar e-book · {formatMoney(product.precoCentavos)}
                 </Link>
               ) : (
                 <a className="btn btn-primary" href={copy ? "#investimento" : "#recursos"}>Veja o que você leva por {formatMoney(product.precoCentavos)}</a>
@@ -196,7 +196,7 @@ export default async function LivroPage({
             <h2 id="ebook-value-title">O que você leva por {formatMoney(product.precoCentavos)}?</h2>
             <p>{copy.valueLine}</p>
             <p className="ebook-value-price"><span>De <s>R$ 147</s> por</span> {formatMoney(product.precoCentavos)}</p>
-            {canBuy ? <Link className="btn btn-primary" href="#comprar">Quero o guia por {formatMoney(product.precoCentavos)}</Link> : <p className="ebook-availability">Vendas em breve. O exemplo pode ser consultado agora, sem cadastro.</p>}
+            {canBuy ? <Link className="btn btn-primary" href="#comprar">Comprar e-book · {formatMoney(product.precoCentavos)}</Link> : <p className="ebook-availability">Vendas em breve. O exemplo pode ser consultado agora, sem cadastro.</p>}
           </div>
           <ul>{copy.valueItems.map(item => <li key={item}>{item}</li>)}</ul>
         </section>
@@ -210,7 +210,7 @@ export default async function LivroPage({
           <li><strong>Se a dúvida continuar, busque orientação.</strong> O sindicato da sua categoria ou um profissional de direito do trabalho pode orientar sobre o seu caso. Guarde holerites e respostas sem expor seus dados em redes sociais.</li>
           <li><strong>Para falar com o Ministério do Trabalho:</strong> o <a href="tel:158">Alô Trabalho (158)</a> informa sobre os serviços. Há também um <a href="https://denuncia.sit.trabalho.gov.br/home">canal oficial para denunciar possíveis irregularidades</a>.</li>
         </ol>
-        {copy && <a className="ebook-soft-link" href={canBuy ? "#comprar" : "#investimento"}>{canBuy ? "Quero o guia para conferir meu holerite" : "Rever o que está incluído no guia"} ↑</a>}
+        {copy && !canBuy && <a className="ebook-soft-link" href="#investimento">Rever o que está incluído no guia ↑</a>}
       </section>
 
       {copy && <section className="container ebook-faq" aria-labelledby="ebook-faq-title">
@@ -223,6 +223,12 @@ export default async function LivroPage({
         ))}
         <p className="ebook-source">Referência para consulta: <a href={copy.source}>{copy.sourceLabel}</a>{slug === "adicional-periculosidade" && <> · <a href="https://www.tst.jus.br/documents/10157/63003/Livro-Internet.pdf">Súmula 132 do TST</a></>}.</p>
       </section>}
+
+      {canBuy && <div className="container" style={{ textAlign: "center", padding: "0 20px 24px" }}>
+        <Link href="#comprar" className="btn btn-primary">
+          Comprar e-book · {formatMoney(product.precoCentavos)}
+        </Link>
+      </div>}
 
       {canBuy && <section id="comprar" aria-labelledby="comprar-titulo" className="container" style={{ padding: "0 20px 64px", scrollMarginTop: 92 }}>
         <div className="card" style={{ padding: 28, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
