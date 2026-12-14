@@ -100,6 +100,9 @@ export default function MetaMarketing({ pixelId }: { pixelId: string }) {
   function decide(value: "yes"|"no") {
     try { localStorage.setItem(consentKey,value); }
     catch { if (value === "yes") return; }
+    if (location.protocol === "https:") {
+      document.cookie = "itamar_meta_optin=" + value + "; Path=/; Max-Age=15552000; Secure; SameSite=Lax";
+    }
     setChoice(value);
     setManage(false);
   }

@@ -10,6 +10,8 @@ import { parsePixReceipt } from "@/lib/pix-receipt";
 import { isValidCPF, onlyDigits } from "@/lib/cpf";
 import { findOrCreateCustomer, createPixCharge, getPixQrCode, AsaasError } from "@/lib/asaas";
 
+import { captureMetaAttribution } from "@/lib/meta-purchase";
+
 export const runtime = "nodejs";
 
 function isValidEmail(email: string) {
@@ -147,6 +149,16 @@ export async function POST(req: NextRequest) {
       pixExpiracao: null,
     });
 
+    if (!pilot) {
+      try {
+        captureMetaAttribution(order.id, {
+          choice: req.cookies.get("itamar_meta_optin")?.value,
+          ua: req.headers.get("user-agent"),
+          fbp: req.cookies.get("_fbp")?.value,
+          fbc: req.cookies.get("_fbc")?.value,
+        });
+      } catch { console.warn("Não foi possível registrar atribuição de marketing."); }
+    }
     return completePix(order);
   } catch (err) {
     if (!paymentAttempted) {

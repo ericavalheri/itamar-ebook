@@ -1,6 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { reconcileOnePix } from "@/lib/pix-reconcile-worker";
 
+import { flushMetaPurchase } from "@/lib/meta-purchase";
+
 export const runtime = "nodejs";
 
 const headers = {"Cache-Control":"private, no-store"};
@@ -23,6 +25,7 @@ export async function POST(req: Request) {
       return Response.json({ok:true,mode:"disabled"}, {headers});
     }
     await reconcileOnePix();
+    try { await flushMetaPurchase(); } catch {}
     return Response.json({ok:true,mode:"checked"}, {headers});
   } catch {
     console.error("Falha na tarefa agendada de conferência de Pix.");

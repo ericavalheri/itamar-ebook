@@ -229,3 +229,45 @@ test("scheduled request rejects absent, incorrect and expired signatures, and is
   assert.deepEqual(await good.json(),{ok:true,mode:"disabled"});
   assert.equal(streams,hits);
 });
+
+test("Meta records exactly one consented settled Pix without the browser and leaks no checkout identifiers", async () => {
+  const { captureMetaAttribution } = require("../lib/meta-purchase.ts");
+  const old = global.fetch, received = [];
+  Object.assign(process.env, {META_PIXEL_ID:"1689044426224902",META_CAPI_TOKEN:"fixture-only",
+    META_CAPI_ENABLED:"true",META_CAPI_TEST_EVENT_CODE:"SYNTHETIC"});
+  global.fetch = async (url, opts) => {
+    if (!url.startsWith("https://graph.facebook.com/")) return old(url,opts);
+    const b = JSON.parse(opts.body);
+    received.push(b);
+    return Response.json({events_received:1});
+  };
+  const attribution={choice:"yes",ua:"Fixture-browser",fbp:"fb.1.1700000000000.123456"};
+  try {
+    const pending=fixture("CONFIRMED");
+    captureMetaAttribution(pending.id,attribution);
+    const noConsent=fixture();
+    captureMetaAttribution(noConsent.id,{...attribution,choice:"no"});
+    const paid=fixture();
+    captureMetaAttribution(paid.id,attribution);
+    const noTrackingCookie=fixture();
+    captureMetaAttribution(noTrackingCookie.id,{...attribution,fbp:undefined});
+    await webhook(pending); await webhook(noConsent); await webhook(noTrackingCookie);
+    assert.equal(received.length,0);
+    await Promise.all([webhook(paid),webhook(paid),req(paid.id)]);
+    await webhook(paid);
+    assert.equal(received.length,1);
+    const b=received[0], e=b.data[0];
+    assert.equal(b.test_event_code,"SYNTHETIC");
+    assert.equal(e.event_name,"Purchase");
+    assert.match(e.event_id,/^[0-9a-f]{64}$/);
+    assert.equal(e.event_source_url,"https://honestamenteitamar.com.br/livros/adicional-periculosidade");
+    assert.deepEqual(e.custom_data,{value:38,currency:"BRL",content_type:"product",content_ids:["adicional-periculosidade"]});
+    assert.deepEqual(e.user_data,{client_user_agent:"Fixture-browser",fbp:attribution.fbp});
+    assert.ok(!JSON.stringify(b).includes(paid.id));
+    assert.ok(!JSON.stringify(b).includes(paid.pay));
+    assert.equal(getOrderById(paid.id).status,"aprovado");
+  } finally {
+    global.fetch=old;
+    for(const k of ["META_PIXEL_ID","META_CAPI_TOKEN","META_CAPI_ENABLED","META_CAPI_TEST_EVENT_CODE"]) delete process.env[k];
+  }
+});

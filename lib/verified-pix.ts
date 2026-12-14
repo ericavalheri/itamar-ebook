@@ -2,6 +2,8 @@ import type { AsaasPayment } from "./asaas";
 import type { Order } from "./db";
 import { applyVerifiedPixStatus } from "./orders";
 import { notifyOrderApproved } from "./purchase-notify";
+import { db } from "./db";
+import { queueMetaPurchase, flushMetaPurchase } from "./meta-purchase";
 
 export const PIX_PAYMENT_ID = /^[A-Za-z0-9_-]{1,100}$/;
 export const canReconcilePix = (status: string) =>
@@ -30,10 +32,24 @@ export async function applyAsaasPix(
   if (payment.status === "RECEIVED") {
     if (typeof payment.value !== "number" || !Number.isFinite(payment.value) ||
         Math.abs(payment.value * 100 - order.valor_centavos) > 0.00001) return "review";
-    const changed = applyVerifiedPixStatus(order.id, paymentId, "received");
-    if (!changed) return "unchanged";
+    let changed;
+    try {
+      changed = db.transaction(() => {
+        const verified = applyVerifiedPixStatus(order.id, paymentId, "received");
+        if (verified) queueMetaPurchase(verified);
+        return verified;
+      })();
+    } catch {
+      console.warn("Marketing indisponível durante a confirmação; preservando o checkout.");
+      changed = applyVerifiedPixStatus(order.id, paymentId, "received");
+    }
+    if (!changed) {
+      try { await flushMetaPurchase(order.id); } catch {}
+      return "unchanged";
+    }
     try { await notifyOrderApproved(changed); }
     catch { console.error("Falha interna ao preparar acesso ao e-book."); }
+    try { await flushMetaPurchase(order.id); } catch {}
     return "approved";
   }
   if (payment.status === "OVERDUE") {
