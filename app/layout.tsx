@@ -1,3 +1,4 @@
+import MetaMarketing from "./MetaMarketing";
 import { salesEnabled, PREVIEW_MESSAGE } from "@/lib/sales";
 export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
@@ -29,6 +30,7 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const pixelId = process.env.META_PIXEL_ID || "";
   return (
     <html lang="pt-BR" className={`${fraunces.variable} ${inter.variable}`}>
       <body>
@@ -38,6 +40,7 @@ export default function RootLayout({
           </aside>
         )}
         {children}
+        {/^[0-9]{10,25}$/.test(pixelId) && <MetaMarketing pixelId={pixelId} />}
       </body>
     </html>
   );
